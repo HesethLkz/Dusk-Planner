@@ -98,6 +98,18 @@ details{margin-top:14px}summary{cursor:pointer;margin-bottom:8px;font:600 12px v
 .slot .si{width:22px;height:22px;position:absolute;right:6px;top:6px;border-radius:3px}.si2{width:30px;height:30px;border-radius:4px;flex:none}
 .adds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.adds span{font-size:12px;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);border-radius:4px;padding:1px 8px;background:color-mix(in srgb,var(--ok) 8%,transparent)}
 .step select{margin-top:5px;font-size:12px;max-width:100%}
+button{touch-action:manipulation}
+.eq{display:grid;grid-template-columns:repeat(3,1fr) 14px repeat(2,1fr);grid-template-rows:repeat(4,auto);gap:12px 6px;margin-top:12px}
+.eqs{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;color:inherit;cursor:pointer;min-width:0}
+.eqs .ft,.eqs .eqe{width:100%;max-width:62px}
+.eqe{position:relative;aspect-ratio:1;border:1px dashed var(--c3);border-radius:4px;display:grid;place-items:center;color:rgba(255,176,32,.55);background:rgba(0,0,0,.3);transition:box-shadow .12s}
+.eqe svg{width:48%;height:48%}.eqe u{position:absolute;right:4px;bottom:0;text-decoration:none;font:700 15px var(--fh);color:var(--c3)}
+.eqs:hover .eqe,.eqs:hover .ft{box-shadow:0 0 12px rgba(0,229,255,.4)}
+.eqs.on .ft,.eqs.on .eqe{outline:2px solid var(--ac);outline-offset:1px;box-shadow:0 0 14px var(--ac)}
+.eqs .lb{font:600 10px var(--fh);letter-spacing:.08em;text-transform:uppercase;color:var(--sc,var(--mut));text-align:center}
+.eqs .stx{font-size:9px;color:var(--sc,var(--mut));margin-top:-2px}
+.eqs.dim{opacity:.3;cursor:default}.eqs.dim .eqe{border-color:var(--mut)}
+.dv{grid-column:4;grid-row:1/5;justify-self:center;border-left:1px dashed var(--bd)}
 </style></head><body><main>
 <header class="hd"><span class="logo">D</span><div><h1>Dusk <em>Forge</em></h1><div class="sub">Palácio do Crepúsculo · planejador de forja</div></div></header>
 <section id="v"></section>
@@ -128,7 +140,8 @@ const KEY='dusk-planner-v2';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.chars)||!S.chars.length)S={chars:['Bárbaro','Sacerdote','Guerreiro','Arcano','Mercenário','Feiticeira'].map((n,i)=>({id:i+1,name:n,sel:{}})),cur:1,have:{},full:true,hide:false};
 S.slot=UM[S.slot]?S.slot:'PEITO';S.alt=S.alt||{};S.have=S.have||{};
-let askDel=false,gf='',pend=null;
+let askDel=false,gf='',pend=null,lc={k:'',t:0};
+const dbl=k=>{const now=Date.now(),r=lc.k===k&&now-lc.t<420;lc={k:r?'':k,t:now};return r};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const cur=()=>S.chars.find(x=>x.id==S.cur)||S.chars[0];
 const hv=m=>S.have[D.m[m].n]||0;
@@ -151,7 +164,7 @@ if(!ms.size)return 3;let all=true,any=!!s.h;for(const m of ms){if(hv(m)<N[m])all
 const stepper=m=>'<span class="st"><button class="btn" data-a="dec" data-m="'+m+'">−</button><input type="number" min="0" inputmode="numeric" data-a="haveF" data-m="'+m+'" value="'+(hv(m)||'')+'" aria-label="Quantidade que tenho"><button class="btn" data-a="inc" data-m="'+m+'">+</button><button class="btn" data-a="all" data-m="'+m+'" title="Já tenho tudo">✓</button></span>';
 function vChars(c){return '<div id="sum" class="hud">'+sumHtml()+'</div><div class="card"><div class="tabs">'+S.chars.map(x=>'<button class="btn'+(x.id==S.cur?' on':'')+'" data-a="char" data-id="'+x.id+'">'+esc(x.name)+'</button>').join('')+'<button class="btn" data-a="addc">+ personagem</button></div>'
 +'<div class="row2"><input type="text" id="nm" value="'+esc(c.name)+'" aria-label="Nome do personagem"><button class="btn" data-a="delc">'+(askDel?'Confirmar remoção':'Remover')+'</button></div>'
-+'<label class="sm"><input type="checkbox" data-a="full"'+(S.full?' checked':'')+'> Contar a cadeia completa de almas (a planilha original contava só um nível nas armaduras)</label></div>'}
++'<label class="sm"><input type="checkbox" data-a="full"'+(S.full?' checked':'')+'> Contar a cadeia completa de almas</label></div>'}
 function vForja(c){const k=S.slot,[,l,src]=UM[k],items=D.s[src],tab=TABS[tabOf(k)],eq=(c.sel[k]||{}).n;let subs,vis,types='';
 if(k=='ARMA'){if(!D.cats.includes(S.wc))S.wc=D.cats[0];subs=D.cats.map(x=>[x,x,x==S.wc]);vis=items.filter(i=>i.g==S.wc)}
 else{subs=tab[1].map(x=>[x,UM[x][1],x==k]);const fs=[...new Set(items.map(fam))];if(gf&&!fs.includes(gf))gf='';vis=items.filter(i=>!gf||fam(i)==gf);
@@ -170,8 +183,17 @@ h+='<div class="ih"><span class="ft'+(it.au?' g':'')+'" style="width:56px;flex:n
 +'<div class="sm" style="margin-top:6px">Materiais desta peça</div>'+it.m.map(([m,q])=>'<div class="mr"><span>'+nm(m)+' ×'+q+'<div>'+(m==ESS?'':[...new Set(D.m[m].loc.map(z=>z[0]))].map(chip).join(''))+'</div></span><span class="sm">tenho '+hv(m)+'</span></div>').join('')}
 else h+='<p class="sm" style="margin:0">Selecione uma peça na grade</p>';
 return h+'</div><div class="row2"><button class="btn on" data-a="equip"'+(pend&&pend.k==k?'':' disabled')+'>Equipar</button><button class="btn" data-a="cancel">Cancelar</button></div></div>'}
-function vDoll(c,N){return '<div class="card"><b>Equipamento</b><div class="doll">'+SO.map(k=>{const[,l,src]=UM[k],s=c.sel[k],ok=s&&IX[src][s.n]!==undefined,st=ok?status(src,s,N):-1,it=ok&&D.s[src][IX[src][s.n]];
-return '<button class="slot s'+st+(k==S.slot?' on':'')+'" data-a="slot" data-k="'+k+'">'+(ok?im(it.i,'si'):'')+'<span class="sm">'+l+(ok?' · '+SN[st]:'')+'</span><b>'+(ok?esc(it.n):'—')+'</b></button>'}).join('')+'</div></div>'}
+const POS={CABECA:[1,5],PEITO:[2,5],PERNA:[3,5],BOTA:[4,5],ARMA:[3,6],COLAR:[2,1],CAPA:[2,2],BRACO:[3,1],ORNAMENTO:[3,2],ANEL1:[4,1],ANEL2:[4,2]};
+const DIM=[['Asa',1,3],['Livro divino',2,3],['Daimon',4,3]];
+const GL={PEITO:'chest',PERNA:'legs',BOTA:'boots',BRACO:'arms',CABECA:'helm',CAPA:'cape',ANEL1:'ring',ANEL2:'ring',COLAR:'neck',ORNAMENTO:'orn',ARMA:'sword'};
+const IC={sword:'M6 18L18 6M15 5l4 4M5 17l3 3M3 21l2-2',chest:'M7 4l5 3 5-3 4 4-3 3v9H6v-9L3 8z',legs:'M8 4h8l1 16h-4l-1-9-1 9H7z',boots:'M9 4h5v9l5 3v4H6v-3l3-2z',arms:'M8 20v-8l-2-4 2-1 1 3V5h2v6V4h2v7V5h2v8l-1 7z',helm:'M5 14a7 7 0 0114 0v6H5zM9 14h6',cape:'M7 4h10l3 16-8-3-8 3z',ring:'M12 9a6 6 0 100 12 6 6 0 000-12zM10 3h4l1 3H9z',neck:'M5 5c0 10 14 10 14 0M12 15l3 3-3 3-3-3z',orn:'M12 3l2 5 5 .5-4 3.5 1.5 5L12 14l-4.5 3L9 12 5 8.5 10 8z'};
+const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+IC[k]+'"/></svg>';
+function vDoll(c,N){const n=SO.filter(k=>c.sel[k]&&IX[UM[k][2]][c.sel[k].n]!==undefined).length;
+let h='<div class="card"><b>Equipamento · '+n+'/11 slots</b><div class="eq">';
+for(const k of SO){const[,l,src]=UM[k],s=c.sel[k],ok=s&&IX[src][s.n]!==undefined,st=ok?status(src,s,N):-1,it=ok&&D.s[src][IX[src][s.n]],p=POS[k];
+h+='<button class="eqs s'+st+(k==S.slot?' on':'')+'" style="grid-row:'+p[0]+';grid-column:'+p[1]+'" data-a="slot" data-k="'+k+'" title="'+(ok?esc(it.n):'Vazio')+'"><span class="'+(ok?'ft'+(it.au?' g':''):'eqe')+'">'+(ok?im(it.i,'ti')+'<i>'+it.l+'</i>':svg(GL[k])+'<u>+</u>')+'</span><span class="lb">'+l+'</span>'+(ok?'<span class="stx">'+SN[st]+'</span>':'')+'</button>'}
+for(const[l,r,cc]of DIM)h+='<span class="eqs dim" style="grid-row:'+r+';grid-column:'+cc+'"><span class="eqe"></span><span class="lb">'+l+'</span></span>';
+return h+'<i class="dv"></i></div><p class="sm" style="margin:10px 0 0">Dois cliques numa peça da grade equipam. Dois cliques num slot equipado desequipam.</p></div>'}
 function vChain(c,N){const[k,l,src]=UM[S.slot],s=c.sel[k];if(!s||IX[src][s.n]===undefined)return '';
 const it=D.s[src],full=chain(src,IX[src][s.n],null,true).reverse(),hi=s.h?full.findIndex(i=>it[i].id==s.h):-1;
 let h='<div class="card"><div class="row2" style="margin-top:0"><b>Cadeia de forja · '+l+'</b><button class="btn" data-a="rm">Remover meta</button></div><p class="sm" style="margin:0 0 4px">Marque as peças que você já tem. Ao marcar uma, as anteriores deixam de ser necessárias.</p>';
@@ -206,8 +228,8 @@ v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tag
 if(a=='char'){S.cur=+t.dataset.id;askDel=false;pend=null}
 else if(a=='addc'){const id=Math.max(0,...S.chars.map(x=>x.id))+1;S.chars.push({id,name:'Personagem '+id,sel:{}});S.cur=id;pend=null}
 else if(a=='delc'){if(S.chars.length<2)return;if(!askDel){askDel=true}else{S.chars=S.chars.filter(x=>x.id!=S.cur);S.cur=S.chars[0].id;askDel=false}}
-else if(a=='slot'){S.slot=t.dataset.k;gf='';pend=null}
-else if(a=='tile'){pend={k:S.slot,n:t.dataset.n}}
+else if(a=='slot'){const k=t.dataset.k,d2=dbl('s'+k);if(d2&&c.sel[k]){delete c.sel[k];pend=null}else{S.slot=k;gf='';const s=c.sel[k];pend=s?{k,n:s.n}:null}}
+else if(a=='tile'){const id=t.dataset.n,d2=dbl('t'+id);pend={k:S.slot,n:id};if(d2&&!(c.sel[S.slot]&&c.sel[S.slot].n==id))c.sel[S.slot]={n:id,d:false}}
 else if(a=='equip'){if(pend){c.sel[pend.k]={n:pend.n,d:false};pend=null}}
 else if(a=='cancel'){pend=null}
 else if(a=='ftab'){S.slot=TABS[+t.dataset.v][1][0];gf='';pend=null}
