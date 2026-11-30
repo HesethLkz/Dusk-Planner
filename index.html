@@ -149,7 +149,7 @@ const KEY='dusk-planner-v2';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.chars)||!S.chars.length)S={chars:['Bárbaro','Sacerdote','Guerreiro','Arcano','Mercenário','Feiticeira'].map((n,i)=>({id:i+1,name:n,sel:{}})),cur:1,have:{},full:true,hide:false};
 S.slot=UM[S.slot]?S.slot:'PEITO';S.alt=S.alt||{};S.have=S.have||{};
-let askDel=false,askClr=false,gf='',pend=null,dp=null,lc={k:'',t:0};
+let askDel=false,askClr=false,gf='',pend=null,dp=null,dpw='c',qq='',qm=null,lc={k:'',t:0};
 const dbl=k=>{const now=Date.now(),r=lc.k===k&&now-lc.t<420;lc={k:r?'':k,t:now};return r};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const cur=()=>S.chars.find(x=>x.id==S.cur)||S.chars[0];
@@ -208,13 +208,29 @@ const rows=[].concat(...bs.map(b=>b.r)),sm=S.dm!=null&&rows.some(r=>r[1]==S.dm)?
 let h='<div class="card"><b>Drops · para que serve cada material</b><div class="ftabs">'+[1,2,3].map(x=>'<button class="'+(x==ch?'on':'')+'" data-a="dch" data-v="'+x+'">Cap. '+x+' · '+CH[x][0]+'</button>').join('')+'</div><div class="fsub">'+[1,2,3].map(x=>'<button class="'+(x==tr?'on':'')+'" data-a="dst" data-v="'+ch+'-'+x+'">Dusk '+ch+'-'+x+' · '+CH[ch][1][x-1].replace(' ',' (')+')</button>').join('')+'</div><p class="sm" style="margin:6px 0">'+rows.length+' drops neste Dusk</p><div class="dgrid"><div>';
 for(const b of bs)h+='<div class="boss"><b>'+esc(b.b)+'</b> <span class="sm">'+esc(b.o)+'</span><div class="mcs">'+b.r.map(([t,m,k])=>'<button class="mc '+KN[k]+(m==sm?' on':'')+'" data-a="dmat" data-m="'+m+'">'+im(D.m[m].i,'mi2')+'<span><b>'+esc(D.m[m].n)+'</b><span class="sm">usado em '+USE[m].length+' peças</span></span></button>').join('')+'</div></div>';
 h+='</div><div>';
-if(sm!==undefined){const m=sm,kk=(rows.find(r=>r[1]==m)||[0,0,'n'])[2],G={};
-for(const[src,i]of USE[m]){const it=D.s[src][i],lb=src=='ARMA'?'Armas · '+it.g:(['PEITO','PERNA','BOTA','BRAÇO','CABEÇA','CAPA'].includes(src)?'Armaduras · ':'Acessórios · ')+SLB[src];(G[lb]=G[lb]||{o:GORD.indexOf(src)*100+(src=='ARMA'?D.cats.indexOf(it.g):0),l:[]}).l.push([src,it])}
-h+='<p style="margin:0"><b class="'+KN[kk]+'" style="font-size:16px">'+esc(D.m[m].n)+'</b> <span class="sm">usado em '+USE[m].length+' peças</span></p><div class="sm">Dropa em: '+D.m[m].loc.map(x=>'Dusk '+x[0]+' · '+esc(x[1])).join(', ')+'</div>';
-for(const lb of Object.keys(G).sort((a,b)=>G[a].o-G[b].o))h+='<div class="gh">'+esc(lb)+'</div><div class="dtl">'+G[lb].l.map(([src,it])=>'<button class="ft'+(it.au?' g':'')+(dp&&dp.n==it.id?' on':'')+(eqs.has(it.id)?' eq':'')+'" data-a="dtile" data-src="'+esc(src)+'" data-n="'+it.id+'" title="'+esc(it.n)+'">'+im(it.i,'ti')+'<i>'+it.l+'</i></button>').join('')+'</div>'}
-if(dp&&IX[dp.src][dp.n]!==undefined)h+='<div class="info">'+infoBody(dp.src,IX[dp.src][dp.n])+'</div><div class="row2"><button class="btn on" data-a="dequip"'+(eqs.has(dp.n)?' disabled>Equipado':'>Equipar')+'</button><button class="btn" data-a="dcancel">Cancelar</button></div>';
-else h+='<p class="sm" style="margin-top:10px">Clique numa peça para ver a receita completa e equipar. Dois cliques equipam.</p>';
+if(sm!==undefined)h+=matPanel(sm,eqs,'c');
+h+=dpPanel(eqs,'c');
 return h+'</div></div></div>'}
+const KIND={};D.bo.forEach(b=>b.r.forEach(([t,m,k])=>{if(!KIND[m])KIND[m]=k}));
+const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function matPanel(m,eqs,w){const kk=KIND[m]||'n',G={};
+for(const[src,i]of USE[m]){const it=D.s[src][i],lb=src=='ARMA'?'Armas · '+it.g:(['PEITO','PERNA','BOTA','BRAÇO','CABEÇA','CAPA'].includes(src)?'Armaduras · ':'Acessórios · ')+SLB[src];(G[lb]=G[lb]||{o:GORD.indexOf(src)*100+(src=='ARMA'?D.cats.indexOf(it.g):0),l:[]}).l.push([src,it])}
+let h='<div><p style="margin:10px 0 0"><b class="'+KN[kk]+'" style="font-size:16px">'+esc(D.m[m].n)+'</b> <span class="sm">usado em '+USE[m].length+' peças</span></p><div class="sm">Dropa em: '+(D.m[m].loc.length?D.m[m].loc.map(x=>'Dusk '+x[0]+' · '+esc(x[1])).join(', '):'sem drop nas tabelas')+'</div>';
+for(const lb of Object.keys(G).sort((a,b)=>G[a].o-G[b].o))h+='<div class="gh">'+esc(lb)+'</div><div class="dtl">'+G[lb].l.map(([src,it])=>tileD(src,it,eqs,w)).join('')+'</div>';
+return h+'</div>'}
+const tileD=(src,it,eqs,w)=>'<button class="ft'+(it.au?' g':'')+(dp&&dp.n==it.id?' on':'')+(eqs.has(it.id)?' eq':'')+'" data-a="dtile" data-w="'+w+'" data-src="'+esc(src)+'" data-n="'+it.id+'" title="'+esc(it.n)+'">'+im(it.i,'ti')+'<i>'+it.l+'</i></button>';
+function dpPanel(eqs,w){if(dp&&dpw==w&&IX[dp.src][dp.n]!==undefined)return '<div class="info">'+infoBody(dp.src,IX[dp.src][dp.n])+'</div><div class="row2"><button class="btn on" data-a="dequip"'+(eqs.has(dp.n)?' disabled>Equipado':'>Equipar')+'</button><button class="btn" data-a="dcancel">Cancelar</button></div>';
+return w=='c'?'<p class="sm" style="margin-top:10px">Clique numa peça para ver a receita completa e equipar. Dois cliques equipam.</p>':''}
+function vSR(){const c=cur(),eqs=new Set(SO.map(k=>c.sel[k]&&c.sel[k].n).filter(Boolean)),s=nz(qq.trim());
+if(!s)return '';if(s.length<2)return '<p class="sm">Digite pelo menos 2 letras.</p>';
+const ms=D.m.map((m,i)=>i).filter(i=>i!=ESS&&nz(D.m[i].n).includes(s)).sort((a,b)=>nz(D.m[a].n).startsWith(s)?-1:nz(D.m[b].n).startsWith(s)?1:0).slice(0,8);
+const its=[];for(const src in D.s)D.s[src].forEach(it=>{const z=nz(it.n);if(z.includes(s)||nz(it.t).includes(s))its.push([src,it,z.startsWith(s)?0:1])});its.sort((a,b)=>a[2]-b[2]);
+let h='';
+if(ms.length)h+='<div class="gh">Materiais</div><div class="mcs">'+ms.map(m=>'<button class="mc '+KN[KIND[m]||'n']+(m==qm?' on':'')+'" data-a="qmat" data-m="'+m+'">'+im(D.m[m].i,'mi2')+'<span><b>'+esc(D.m[m].n)+'</b><span class="sm">usado em '+USE[m].length+' peças</span></span></button>').join('')+'</div>'+(qm!=null&&ms.includes(qm)?matPanel(qm,eqs,'q'):'');
+if(its.length)h+='<div class="gh">Peças · '+its.length+'</div><div class="dtl">'+its.slice(0,24).map(([src,it])=>tileD(src,it,eqs,'q')).join('')+'</div>'+(its.length>24?'<p class="sm">Mostrando 24. Refine a busca para ver as outras.</p>':'');
+if(!h)return '<p class="sm">Nada encontrado.</p>';
+return h+dpPanel(eqs,'q')}
+function vSearch(){return '<div class="card"><b>Buscar</b><div class="row2" style="margin-bottom:0"><input type="text" id="q" placeholder="Buscar peça ou material (ex.: Pele do Devorador)" value="'+esc(qq)+'" autocomplete="off" aria-label="Buscar peça ou material"><button class="btn" data-a="qclr">Limpar</button></div><div id="qr" style="margin-top:6px">'+vSR()+'</div></div>'}
 function vDoll(c,N){const n=SO.filter(k=>c.sel[k]&&IX[UM[k][2]][c.sel[k].n]!==undefined).length;
 let h='<div class="card"><b>Equipamento · '+n+'/11 slots</b><div class="eqg">';
 for(const k of SO){const[,l,src]=UM[k],s=c.sel[k],ok=s&&IX[src][s.n]!==undefined,st=ok?status(src,s,N):-1,it=ok&&D.s[src][IX[src][s.n]],p=POS[k];
@@ -248,7 +264,7 @@ r+='<tr data-m="'+m+'"><td>'+nm(m)+'<div>'+(m==ESS?'':[...new Set(D.m[m].loc.map
 return '<details><summary><b>Todos os materiais</b></summary><label class="sm"><input type="checkbox" data-a="hide"'+(S.hide?' checked':'')+'> Ocultar completos</label><div class="card wrap"><table><tr><th>Material</th><th class="n">Preciso</th><th class="n">Tenho</th><th class="n">Falta</th></tr>'+r+'</table></div></details>'}
 let openD=false;
 function render(){const c=cur(),N=needs();
-$('v').innerHTML=vChars(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vCat(c)+vMats(N).replace('<details>',openD?'<details open>':'<details>')}
+$('v').innerHTML=vChars(c)+vSearch(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vCat(c)+vMats(N).replace('<details>',openD?'<details open>':'<details>')}
 const v=$('v');
 v.addEventListener('toggle',e=>{openD=e.target.open},true);
 v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();if(a!='clr')askClr=false;
@@ -265,10 +281,12 @@ else if(a=='ftype'){gf=t.dataset.v}
 else if(a=='dch'){S.ds=t.dataset.v+'-1';S.dm=null}
 else if(a=='dst'){S.ds=t.dataset.v;S.dm=null}
 else if(a=='dmat'){S.dm=+t.dataset.m}
-else if(a=='dtile'){const id=t.dataset.n,src=t.dataset.src,d2=dbl('d'+id);dp={src,n:id};if(d2){const k=tgt(src,c);if(!SO.some(q=>c.sel[q]&&c.sel[q].n==id))c.sel[k]={n:id,d:false}}}
+else if(a=='dtile'){const id=t.dataset.n,src=t.dataset.src,d2=dbl('d'+id);dp={src,n:id};dpw=t.dataset.w||'c';if(d2){const k=tgt(src,c);if(!SO.some(q=>c.sel[q]&&c.sel[q].n==id))c.sel[k]={n:id,d:false}}}
 else if(a=='dequip'){if(dp){const k=tgt(dp.src,c);if(!SO.some(q=>c.sel[q]&&c.sel[q].n==dp.n))c.sel[k]={n:dp.n,d:false}}}
 else if(a=='dcancel'){dp=null}
 else if(a=='clr'){if(!askClr){askClr=true}else{for(const k of SO)delete c.sel[k];pend=null;askClr=false}}
+else if(a=='qmat'){qm=qm==+t.dataset.m?null:+t.dataset.m}
+else if(a=='qclr'){qq='';qm=null}
 else if(a=='rm'){delete c.sel[S.slot]}
 else if(a=='stg'){S.st=t.dataset.st}
 else if(a=='dec'||a=='inc'||a=='all'){const m=+t.dataset.m,h=hv(m);setHv(m,a=='inc'?h+1:a=='dec'?Math.max(0,h-1):(needs()[m]||0))}
@@ -282,7 +300,7 @@ else if(a=='haveF'){setHv(+t.dataset.m,Math.max(0,parseInt(t.value)||0))}
 else if(a=='full'){S.full=t.checked}
 else if(a=='hide'){S.hide=t.checked}
 else return;save();render()});
-v.addEventListener('input',e=>{const t=e.target;if(t.dataset.a!='have')return;
+v.addEventListener('input',e=>{const t=e.target;if(t.id=='q'){qq=t.value;qm=null;$('qr').innerHTML=vSR();return}if(t.dataset.a!='have')return;
 const m=+t.dataset.m,q=Math.max(0,parseInt(t.value)||0);setHv(m,q);save();
 const N=needs(),f=Math.max(0,(N[m]||0)-q);t.closest('tr').querySelector('.f').innerHTML=f?f:'<span class="ok">✓</span>';$('sum').innerHTML=sumHtml()});
 $('bkg').addEventListener('click',()=>{$('bk').value=JSON.stringify(S)});
