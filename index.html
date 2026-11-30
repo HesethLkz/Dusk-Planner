@@ -118,6 +118,7 @@ button{touch-action:manipulation}
 .kn,.mc.kn b{color:var(--ok)}.kd,.mc.kd b{color:var(--gold)}.kb,.mc.kb b{color:#60a5fa}.kr,.mc.kr b{color:#ff6b6b}
 .gh{font:700 11px var(--fh);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
 .dtl{display:flex;flex-wrap:wrap;gap:6px}.dtl .ft{width:52px}
+.btn.danger{border-color:#ff4d4d;color:#ff8a8a;box-shadow:0 0 12px rgba(255,77,77,.3)}
 </style></head><body><main>
 <header class="hd"><span class="logo">D</span><div><h1>Dusk <em>Forge</em></h1><div class="sub">Palácio do Crepúsculo · planejador de forja · By Heseth</div></div></header>
 <section id="v"></section>
@@ -148,7 +149,7 @@ const KEY='dusk-planner-v2';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.chars)||!S.chars.length)S={chars:['Bárbaro','Sacerdote','Guerreiro','Arcano','Mercenário','Feiticeira'].map((n,i)=>({id:i+1,name:n,sel:{}})),cur:1,have:{},full:true,hide:false};
 S.slot=UM[S.slot]?S.slot:'PEITO';S.alt=S.alt||{};S.have=S.have||{};
-let askDel=false,gf='',pend=null,dp=null,lc={k:'',t:0};
+let askDel=false,askClr=false,gf='',pend=null,dp=null,lc={k:'',t:0};
 const dbl=k=>{const now=Date.now(),r=lc.k===k&&now-lc.t<420;lc={k:r?'':k,t:now};return r};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const cur=()=>S.chars.find(x=>x.id==S.cur)||S.chars[0];
@@ -219,7 +220,7 @@ let h='<div class="card"><b>Equipamento · '+n+'/11 slots</b><div class="eqg">';
 for(const k of SO){const[,l,src]=UM[k],s=c.sel[k],ok=s&&IX[src][s.n]!==undefined,st=ok?status(src,s,N):-1,it=ok&&D.s[src][IX[src][s.n]],p=POS[k];
 h+='<button class="eqs s'+st+(k==S.slot?' on':'')+'" style="grid-row:'+p[0]+';grid-column:'+p[1]+'" data-a="slot" data-k="'+k+'" title="'+(ok?esc(it.n):'Vazio')+'"><span class="'+(ok?'ft'+(it.au?' g':''):'eqe')+'">'+(ok?im(it.i,'ti')+'<i>'+it.l+'</i>':svg(GL[k])+'<u>+</u>')+'</span><span class="lb">'+l+'</span>'+(ok?'<span class="stx">'+SN[st]+'</span>':'')+'</button>'}
 for(const[l,r,cc]of DIM)h+='<span class="eqs dim" style="grid-row:'+r+';grid-column:'+cc+'"><span class="eqe"></span><span class="lb">'+l+'</span></span>';
-return h+'<i class="dv"></i></div><p class="sm" style="margin:10px 0 0">Dois cliques numa peça da grade equipam. Dois cliques num slot equipado desequipam.</p></div>'}
+return h+'<i class="dv"></i></div><div class="row2" style="justify-content:space-between;margin:10px 0 0"><span class="sm" style="flex:1;min-width:180px">Dois cliques numa peça da grade equipam. Dois cliques num slot equipado desequipam.</span><button class="btn'+(askClr?' danger':'')+'" data-a="clr"'+(n?'':' disabled')+'>'+(askClr?'Confirmar limpeza':'Limpar tudo')+'</button></div></div>'}
 function vChain(c,N){const[k,l,src]=UM[S.slot],s=c.sel[k];if(!s||IX[src][s.n]===undefined)return '';
 const it=D.s[src],full=chain(src,IX[src][s.n],null,true).reverse(),hi=s.h?full.findIndex(i=>it[i].id==s.h):-1;
 let h='<div class="card"><div class="row2" style="margin-top:0"><b>Cadeia de forja · '+l+'</b><button class="btn" data-a="rm">Remover meta</button></div><p class="sm" style="margin:0 0 4px">Marque as peças que você já tem. Ao marcar uma, as anteriores deixam de ser necessárias.</p>';
@@ -250,7 +251,7 @@ function render(){const c=cur(),N=needs();
 $('v').innerHTML=vChars(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vCat(c)+vMats(N).replace('<details>',openD?'<details open>':'<details>')}
 const v=$('v');
 v.addEventListener('toggle',e=>{openD=e.target.open},true);
-v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();
+v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();if(a!='clr')askClr=false;
 if(a=='char'){S.cur=+t.dataset.id;askDel=false;pend=null}
 else if(a=='addc'){const id=Math.max(0,...S.chars.map(x=>x.id))+1;S.chars.push({id,name:'Personagem '+id,sel:{}});S.cur=id;pend=null}
 else if(a=='delc'){if(S.chars.length<2)return;if(!askDel){askDel=true}else{S.chars=S.chars.filter(x=>x.id!=S.cur);S.cur=S.chars[0].id;askDel=false}}
@@ -267,6 +268,7 @@ else if(a=='dmat'){S.dm=+t.dataset.m}
 else if(a=='dtile'){const id=t.dataset.n,src=t.dataset.src,d2=dbl('d'+id);dp={src,n:id};if(d2){const k=tgt(src,c);if(!SO.some(q=>c.sel[q]&&c.sel[q].n==id))c.sel[k]={n:id,d:false}}}
 else if(a=='dequip'){if(dp){const k=tgt(dp.src,c);if(!SO.some(q=>c.sel[q]&&c.sel[q].n==dp.n))c.sel[k]={n:dp.n,d:false}}}
 else if(a=='dcancel'){dp=null}
+else if(a=='clr'){if(!askClr){askClr=true}else{for(const k of SO)delete c.sel[k];pend=null;askClr=false}}
 else if(a=='rm'){delete c.sel[S.slot]}
 else if(a=='stg'){S.st=t.dataset.st}
 else if(a=='dec'||a=='inc'||a=='all'){const m=+t.dataset.m,h=hv(m);setHv(m,a=='inc'?h+1:a=='dec'?Math.max(0,h-1):(needs()[m]||0))}
