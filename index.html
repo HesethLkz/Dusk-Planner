@@ -442,7 +442,7 @@ const right='<div class="card"><div class="row2" style="margin-top:0;justify-con
 return '<div class="bgrid"><div>'+left+'</div><div>'+mid+'</div><div>'+right+'</div></div>'}
 const SRCS=['ARMA','PEITO','PERNA','BOTA','BRAÇO','CABEÇA','CAPA','ANEL','COLAR','ORNAMENTO'];
 const SRCOF={};for(const s of SRCS)for(const it of D.s[s])SRCOF[it.id]=s;
-let imsg='',fmsg='';
+let imsg='',fmsg='',askInv=false;
 function matByName(s){const k=nz(String(s).replace(/\([^)]*\)/g,'').replace(/"?gold"?/ig,'')).replace(/\s+/g,' ').trim();if(!k)return -1;
 const e=D.m.findIndex(x=>nz(x.n).replace(/\s+/g,' ')==k);if(e>=0)return e;const c=D.m.map((x,i)=>i).filter(i=>nz(D.m[i].n).includes(k));return c.length==1?c[0]:-1}
 function vInvList(){const f=nz(S.iq||'').trim(),ids=D.m.map((x,i)=>i).filter(i=>(S.iall||hv(i)>0)&&(!f||nz(D.m[i].n).includes(f))).sort((a,b)=>D.m[a].n.localeCompare(D.m[b].n));
@@ -455,7 +455,7 @@ if(tab=='i'){
 h+='<div class="card"><b>Meu inventário</b><p class="sm" style="margin:6px 0 0">Anote o que você tem. Os mesmos números alimentam o Planejador (materiais e onde farmar).</p>'
 +'<div class="row2"><input type="text" id="ia" list="matl" placeholder="Nome do material" autocomplete="off" style="flex:1 1 200px"><input type="number" id="iqn" min="0" value="1" style="width:90px" aria-label="Quantidade"><button class="btn on" data-a="iadd">Adicionar</button></div>'
 +'<datalist id="matl">'+D.m.map(x=>'<option value="'+esc(x.n)+'">').join('')+'</datalist><div class="sm" style="min-height:1.4em">'+esc(imsg)+'</div></div>'
-+'<div class="card"><div class="row2" style="margin-top:0"><input type="text" id="ifl" placeholder="Filtrar materiais" value="'+esc(S.iq||'')+'" style="flex:1 1 180px"><label class="sm"><input type="checkbox" data-a="iall"'+(S.iall?' checked':'')+'> Mostrar todos</label></div><div id="ilist">'+vInvList()+'</div></div>'
++'<div class="card"><div class="row2" style="margin-top:0"><input type="text" id="ifl" placeholder="Filtrar materiais" value="'+esc(S.iq||'')+'" style="flex:1 1 180px"><label class="sm"><input type="checkbox" data-a="iall"'+(S.iall?' checked':'')+'> Mostrar todos</label><button class="btn'+(askInv?' danger':'')+'" data-a="iclr"'+(Object.keys(S.have).length?'':' disabled')+'>'+(askInv?'Confirmar: esvaziar tudo':'Esvaziar inventário')+'</button></div><div id="ilist">'+vInvList()+'</div></div>'
 +'<details><summary><b>Colar vários de uma vez</b></summary><div class="card"><p class="sm" style="margin:0 0 6px">Uma linha por material, no formato <b>nome: quantidade</b>. Se o material já estiver no inventário, a quantidade é somada.</p><textarea id="ib" rows="6" style="width:100%" placeholder="Pele do Devorador: 12&#10;Caveira das Charadas: 5"></textarea><div class="row2"><button class="btn on" data-a="ibulk">Adicionar à lista</button></div></div></details>'}
 else{
 const id=S.fi&&SRCOF[S.fi]?S.fi:D.s.ARMA[0].id,q=Math.max(1,+S.fq||1),N=fabNeed(id,q,S.full),ids=Object.keys(N).map(Number),miss=ids.filter(m=>N[m]>hv(m)).length;
@@ -504,7 +504,7 @@ function render(){const c=cur(),N=needs(),pg=S.page=='inv'?'inv':'plan',nav='<di
 $('v').innerHTML=nav+(pg=='inv'?vInvPage():vChars(c)+vSearch(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vCat(c)+vMats(N).replace('<details>',openD?'<details open>':'<details>'))}
 const v=$('v');
 v.addEventListener('toggle',e=>{openD=e.target.open},true);
-v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();if(a!='clr')askClr=false;
+v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();if(a!='clr')askClr=false;if(a!='iclr')askInv=false;
 if(a=='char'){S.cur=+t.dataset.id;askDel=false;pend=null}
 else if(a=='addc'){const id=Math.max(0,...S.chars.map(x=>x.id))+1;S.chars.push({id,name:'Personagem '+id,sel:{}});S.cur=id;pend=null}
 else if(a=='delc'){if(S.chars.length<2)return;if(!askDel){askDel=true}else{S.chars=S.chars.filter(x=>x.id!=S.cur);S.cur=S.chars[0].id;askDel=false}}
@@ -527,6 +527,7 @@ else if(a=='orig'){S.bo=S.bo==t.dataset.v?null:t.dataset.v}
 else if(a=='it'){S.it=t.dataset.v}
 else if(a=='iadd'){const m=matByName($('ia').value),qn=parseInt($('iqn').value);if(m<0)imsg='Material não encontrado. Escolha na lista ou digite o nome como no jogo.';else if(!(qn>=0))imsg='Informe uma quantidade válida.';else{setHv(m,hv(m)+qn);imsg='Adicionado: '+D.m[m].n+' ('+qn+').'}}
 else if(a=='ibulk'){let ok=0;const bad=[];($('ib').value||'').split(/\r?\n/).forEach(l=>{const mm=l.match(/^(.*?)\s*[:=\t;]\s*(\d+)\s*$/);if(!mm||!mm[1].trim())return;const m=matByName(mm[1]);if(m<0)bad.push(mm[1].trim());else{setHv(m,hv(m)+parseInt(mm[2],10));ok++}});imsg=(ok?ok+' materiais adicionados.':'Nenhuma linha válida. Use o formato nome: quantidade.')+(bad.length?' Não reconhecidos: '+bad.join(', ')+'.':'')}
+else if(a=='iclr'){if(!askInv){askInv=true}else{S.have={};askInv=false;imsg='Inventário esvaziado.'}}
 else if(a=='idel'){setHv(+t.dataset.m,0)}
 else if(a=='ifab'){const id=S.fi&&SRCOF[S.fi]?S.fi:D.s.ARMA[0].id,N=fabNeed(id,Math.max(1,+S.fq||1),S.full);if(Object.keys(N).some(m=>N[m]>hv(m)))return;for(const m in N)setHv(+m,hv(+m)-N[m]);fmsg='Materiais descontados do inventário.'}
 else if(a=='dch'){S.ds=t.dataset.v+'-1';S.dm=null}
