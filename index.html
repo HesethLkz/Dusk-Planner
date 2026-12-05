@@ -159,8 +159,10 @@ const nm=m=>im(D.m[m].i,'mi')+esc(D.m[m].n)+(D.m[m].k=='d'?'<span class="gold">G
 const fam=i=>i.t.split(' · ')[0];
 const KEY='dusk-planner-v2';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.chars)||!S.chars.length)S={chars:['Bárbaro','Sacerdote','Guerreiro','Arcano','Mercenário','Feiticeira'].map((n,i)=>({id:i+1,name:n,sel:{}})),cur:1,have:{},full:true,hide:false};
+if(!S||!Array.isArray(S.chars)||!S.chars.length)S={chars:[{id:1,name:'Personagem 1',sel:{}}],cur:1,have:{},full:true,hide:false};
 S.slot=UM[S.slot]?S.slot:'PEITO';S.alt=S.alt||{};S.have=S.have||{};S.page=S.page||'plan';S.bk=UM[S.bk]?S.bk:'ARMA';S.custom=S.custom||[];
+if(!S.mig2){const OLD=['Bárbaro','Sacerdote','Guerreiro','Arcano','Mercenário','Feiticeira'],emp=x=>!Object.keys(x.sel||{}).length&&Object.keys(x).every(k=>k=='id'||k=='name'||k=='sel'||!x[k]||(typeof x[k]=='object'&&!Object.keys(x[k]).length)),keep=S.chars.filter(x=>!(OLD.includes(x.name)&&emp(x)));
+S.chars=keep.length?keep:[S.chars[0]];if(S.chars.length==1&&OLD.includes(S.chars[0].name))S.chars[0].name='Personagem 1';S.cur=S.chars[0].id;S.mig2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let askDel=false,askClr=false,gf='',pend=null,dp=null,dpw='c',qq='',qm=null,lc={k:'',t:0};
 const dbl=k=>{const now=Date.now(),r=lc.k===k&&now-lc.t<420;lc={k:r?'':k,t:now};return r};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -500,8 +502,8 @@ let r='';for(const m of ids){const f=Math.max(0,N[m]-hv(m));if(S.hide&&!f)contin
 r+='<tr data-m="'+m+'"><td>'+nm(m)+'<div>'+(m==ESS?'':[...new Set(D.m[m].loc.map(x=>x[0]))].map(chip).join(''))+'</div></td><td class="n">'+N[m]+'</td><td class="n"><input type="number" min="0" inputmode="numeric" data-a="have" data-m="'+m+'" value="'+(hv(m)||'')+'"></td><td class="n f">'+(f?f:'<span class="ok">✓</span>')+'</td></tr>'}
 return '<details><summary><b>Todos os materiais</b></summary><label class="sm"><input type="checkbox" data-a="hide"'+(S.hide?' checked':'')+'> Ocultar completos</label><div class="card wrap"><table><tr><th>Material</th><th class="n">Preciso</th><th class="n">Tenho</th><th class="n">Falta</th></tr>'+r+'</table></div></details>'}
 let openD=false;
-function render(){const c=cur(),N=needs(),pg=S.page=='inv'?'inv':'plan',nav='<div class="ftabs pg">'+[['plan','Planejador'],['inv','Inventário']].map(x=>'<button class="'+(pg==x[0]?'on':'')+'" data-a="page" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
-$('v').innerHTML=nav+(pg=='inv'?vInvPage():vChars(c)+vSearch(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vCat(c)+vMats(N).replace('<details>',openD?'<details open>':'<details>'))}
+function render(){const c=cur(),N=needs(),pg=S.page=='inv'?'inv':'plan',nav='<div class="ftabs pg">'+[['plan','Planejador'],['inv','Drops']].map(x=>'<button class="'+(pg==x[0]?'on':'')+'" data-a="page" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>';
+$('v').innerHTML=nav+(pg=='inv'?vChars(c)+vCat(c):vChars(c)+vSearch(c)+'<div class="grid"><div>'+vForja(c)+'</div><div>'+vDoll(c,N)+'</div></div>'+vChain(c,N)+vDrops(N)+vInvPage()+vMats(N).replace('<details>',openD?'<details open>':'<details>'))}
 const v=$('v');
 v.addEventListener('toggle',e=>{openD=e.target.open},true);
 v.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT'||t.tagName=='SELECT')return;const a=t.dataset.a,c=cur();if(a!='clr')askClr=false;if(a!='iclr')askInv=false;
